@@ -13,6 +13,7 @@
 
         <p class="error" th:if="${error}" th:text="${error}"></p>
         <p class="suggestion" th:if="${suggestion}">Did you mean <a th:href="@{/search/(query=${suggestion})}" th:text="${suggestion}">heavy mechs</a>?</p>
+        <p class="report" th:if="${error}">Can't search for what you need? <a th:href="@{/feedback(kind='NEW_SEARCH',query=${query})}">Tell us what you're looking for</a></p>
         <p class="result-count" th:unless="${error}" th:with="count=${#lists.size(form.units)}"
            th:text="${count == 1 ? '1 unit found' : #numbers.formatInteger(count, 1, 'COMMA') + ' units found'}"></p>
 
@@ -32,12 +33,11 @@
                 </tr>
             </tbody>
         </table>
+        <p class="report" th:unless="${error}"><a th:href="@{/feedback(kind='WRONG_RESULTS',query=${query})}">Report a problem with these results</a></p>
 
     </main>
 
-    <footer>
-        <small>BattleTech is a registered trademark of The Topps Company, Inc. This is an unofficial fan project, not affiliated with Topps or Catalyst Game Labs. Unit data from <a href="https://megamek.org/">MegaMek</a> (CC BY-NC-SA 4.0).</small>
-    </footer>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
 
 </html>

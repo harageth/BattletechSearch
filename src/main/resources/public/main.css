@@ -595,3 +595,67 @@ main a {
 	font-size: 90%;
 	cursor: pointer;
 }
+
+/* "Report a problem with these results" / "Tell us" (search.html), to the feedback form */
+.report {
+	flex-basis: 100%;
+	margin: 14px 0 0;
+}
+
+/* the feedback form (feedback.html) */
+.feedback {
+	flex-basis: 100%;
+	max-width: 760px;
+}
+.feedback h1 {
+	margin: 0 0 10px;
+	font-size: 150%;
+}
+.feedback .error {
+	margin: 10px 0;
+}
+form.feedback-form {
+	margin: 10px 0 0;
+	padding: 16px;
+	background: var(--panel);
+}
+.feedback-form fieldset {
+	margin: 0 0 14px;
+	padding: 0;
+	border: none;
+}
+.feedback-form legend,
+.feedback-form > label {
+	display: block;
+	margin: 0 0 6px;
+	font-weight: bold;
+}
+.feedback-kind {
+	display: block;
+	margin: 4px 0;
+	cursor: pointer;
+}
+.feedback-form input[type="text"],
+.feedback-form textarea {
+	display: block;
+	width: 100%;
+	box-sizing: border-box;
+	margin: 0 0 14px;
+	padding: 6px 9px;
+	border: 1px solid var(--rule);
+	border-radius: 3px;
+	font: inherit;
+	background: var(--page-background);
+	color: var(--page-text);
+}
+.feedback-form textarea {
+	resize: vertical;
+}
+/* the honeypot: off screen rather than display:none, which some bots skip */
+.feedback-trap {
+	position: absolute;
+	left: -10000px;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
