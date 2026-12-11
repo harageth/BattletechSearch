@@ -23,7 +23,8 @@ The user's rules for any change to the database's shape (2026-11-11). Propose fi
 
 ## 3. Draw the table and its connected tables
 
-- Draw each new or changed table and **every table connected to it by a foreign key, in either direction**, marking what's new or changed. A Mermaid `erDiagram` works in the terminal and in PR bodies; for a bigger change, publish it as a diagram page.
+- Draw each new or changed table and **every table connected to it by a foreign key, in either direction**, marking what's new or changed.
+- **The user gets an image, not a text diagram** (user, 2026-11-11 and 2026-11-24: "Ddl changes need an image of the changes not a text diagram"). Write the diagram as an SVG or HTML page, render it to PNG with headless Chrome (`chrome --headless --screenshot=<file>.png --window-size=W,H file:///<page>`), look at the PNG before sending it, and send it as a file. A Mermaid `erDiagram` (like the example below) is only for PR bodies, next to the image, never in its place.
 - Find the connected tables in a scratch database rather than from memory (replace `unit_equipment` with the table). `unnest(conkey, confkey)` pairs each column with its match by position, so a foreign key over several columns comes out right:
   ```sql
   SELECT c.conrelid::regclass AS from_table, a.attname AS from_column,
