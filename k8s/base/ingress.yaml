@@ -1,0 +1,20 @@
+# The host name and TLS are set by the overlay. With no ingressClassName the cluster's default ingress
+# controller takes it.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: battletech-search
+  labels:
+    app.kubernetes.io/name: battletech-search
+spec:
+  rules:
+    - host: battletech-search.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: battletech-search
+                port:
+                  name: http

@@ -5,3 +5,6 @@ target/
 *.log
 
 node_modules/
+
+# Kubernetes database credentials (k8s/overlays/*/db.env.example)
+k8s/overlays/*/db.env

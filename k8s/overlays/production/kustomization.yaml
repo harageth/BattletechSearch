@@ -1,0 +1,41 @@
+# The deployment as a whole. Before the first apply (k8s/README.md):
+#   - copy db.env.example to db.env and set a real password (db.env is not committed)
+#   - set the host name below, and the image tag
+#   kubectl apply -k k8s/overlays/production
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: battletech-search
+resources:
+  - namespace.yaml
+  - ../../base
+# Postgres in the cluster. With a managed database, remove this and set DB_URL in db.env to it.
+components:
+  - ../../components/postgres
+secretGenerator:
+  - name: battletech-db
+    envs:
+      - db.env
+images:
+  - name: battletech-search
+    newName: ghcr.io/harageth/battletech-search
+    # Replace with a fixed tag (or digest) per release, so a restart never picks up a different build.
+    # latest is only a placeholder until the first image is pushed.
+    newTag: latest
+patches:
+  - target:
+      kind: Ingress
+      name: battletech-search
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: battletech-search.example.com
+      # HTTPS, with a certificate from cert-manager. Remove these two if the cluster has no cert-manager.
+      - op: add
+        path: /spec/tls
+        value:
+          - hosts: [battletech-search.example.com]
+            secretName: battletech-search-tls
+      - op: add
+        path: /metadata/annotations
+        value:
+          cert-manager.io/cluster-issuer: letsencrypt

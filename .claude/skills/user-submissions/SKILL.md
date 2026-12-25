@@ -21,11 +21,11 @@ Visitors report wrong search results, or ask for a search the site doesn't under
 - **Cleaning what was typed** (`FeedbackController.clean`): CRLF becomes LF before the length check (browsers send a textarea's line breaks as CRLF, but `maxlength` counts one), and other control characters are dropped (Postgres can't store a NUL in text; it failed the save after the limiter had taken the place).
 - **Post size:** `server.tomcat.max-http-form-post-size` is 64KB (the longest fields URL-encoded are under 23KB). A bigger post reaches the controller with no fields and gets "pick what it's about".
 - `created_at` and `status` are set in Java: Hibernate inserts every column, so the table's defaults only cover rows written by hand.
-- Tests: `FeedbackControllerTest` (real table; each test sends from its own address, since the limiter is shared by the app), `SubmissionLimiterTest` (moved clock), `AdminEndpointsTest.listsSubmissionsAndMarksThemRead`.
+- Tests: `FeedbackControllerTest` (real table; each test sends from its own address, since the limiter is shared by the app), `ForwardedAddressTest` (the limit behind the ingress: a real Tomcat with `server.forward-headers-strategy=native`), `SubmissionLimiterTest` (moved clock), `AdminEndpointsTest.listsSubmissionsAndMarksThemRead`.
 
 ## Before the site is public
 
-- **Behind a reverse proxy** every visitor has the proxy's address, so they'd share one limit of 5 an hour. Set `server.forward-headers-strategy` (and trust only the proxy) when it's deployed.
+- **Behind a reverse proxy** every visitor would have the proxy's address and share one limit of 5 an hour. The Kubernetes deployment sets `SERVER_FORWARD_HEADERS_STRATEGY=NATIVE` (k8s/base/deployment.yaml), so Tomcat takes the address from `X-Forwarded-For`, trusted only from private addresses. Any other deployment behind a proxy needs the same.
 - No CSRF token (there's no Spring Security): another site could post to the form, but only within the same limits.
 - The limits restart with the app, and aren't shared between several instances.
 - **One script can close the form for an hour** by sending 100 valid reports (the cap for everyone), since the per-visitor limit is per address. Accepted for now (reviews, 2026-12-11).

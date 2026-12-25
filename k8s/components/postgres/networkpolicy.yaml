@@ -1,0 +1,18 @@
+# Only the site's pods can reach the database. Kubernetes enforces this only if the cluster's network plugin
+# supports NetworkPolicy (most do: Calico, Cilium, the managed clouds' own); otherwise it's ignored.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: battletech-postgres
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: battletech-postgres
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: battletech-search
+      ports:
+        - port: 5432
