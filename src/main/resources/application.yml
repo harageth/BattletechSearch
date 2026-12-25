@@ -18,7 +18,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health, import, slang
+        include: health, import, slang, submissions
 
 battletech:
   import:
@@ -26,3 +26,10 @@ battletech:
     mechs-path: ${MEGAMEK_MECHS_PATH:}
     vehicles-path: ${MEGAMEK_VEHICLES_PATH:}
     pdf-path: ${RECOGNITION_GUIDE_PDF:}
+
+# The feedback form is the only form posted to the site. Tomcat drops the fields of a bigger post, so the form
+# answers "pick what it is about" without rendering it back. The longest search and message, URL-encoded, are
+# under 23KB (2,500 UTF-16 units at up to 9 bytes each) (Sonnet's review of the form, 2026-12-11)
+server:
+  tomcat:
+    max-http-form-post-size: 64KB

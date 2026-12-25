@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/search-form :: head}"></head>
+<body>
+    <header th:replace="~{fragments/header :: header}"></header>
+    <main>
+        <section class="feedback" th:if="${sent}">
+            <h1>Thanks!</h1>
+            <p>We read every report. Fixes and new searches show up on the site as they're made.</p>
+            <p th:if="${query}"><a th:href="@{/search/(query=${query})}">Back to your search</a></p>
+            <p th:unless="${query}"><a th:href="@{/}">Back to the search</a></p>
+        </section>
+
+        <section class="feedback" th:unless="${sent}">
+            <h1>Tell us about a search</h1>
+            <p>Did a search find units it shouldn't, or miss ones it should? Is there something you'd like to search for that the site doesn't understand yet? Let us know.</p>
+            <p class="error" id="feedback-problem" th:if="${problem}" th:text="${problem}" role="alert"></p>
+            <form class="feedback-form" method="post" th:action="@{/feedback}" th:object="${submission}">
+                <fieldset>
+                    <legend>What is it about?</legend>
+                    <label th:each="kind : ${kinds}" class="feedback-kind">
+                        <input type="radio" name="kind" th:value="${kind.name()}" th:checked="${kind.name() == submission.kind}">
+                        <span th:text="${kind.label}">The results are wrong</span>
+                    </label>
+                </fieldset>
+
+                <label for="feedback-query">Your search (optional)</label>
+                <input type="text" id="feedback-query" name="query" th:value="*{query}" th:maxlength="${queryLength}"
+                       placeholder="heavy mechs with 2 ppc" autocomplete="off">
+
+                <label for="feedback-message">What went wrong, or what would you like to search for?</label>
+                <textarea id="feedback-message" name="message" rows="6" required th:maxlength="${messageLength}"
+                          th:attr="aria-describedby=${problem != null ? 'feedback-problem' : null}"
+                          th:text="*{message}" placeholder="The Warhammer WHM-6Rk shows up, but it has no XL engine."></textarea>
+
+                <!-- the honeypot: people never see it, bots fill it in (FeedbackController) -->
+                <div class="feedback-trap" aria-hidden="true">
+                    <label>Leave this empty <input type="text" name="leaveEmpty" tabindex="-1" autocomplete="off"></label>
+                </div>
+
+                <p class="hint">No account needed. Only what you type here is kept, nothing about you.</p>
+                <input type="submit" value="Send">
+            </form>
+        </section>
+    </main>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

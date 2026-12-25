@@ -8,6 +8,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.battletech.search.TestcontainersConfiguration;
+import com.battletech.search.entities.Submission;
+import com.battletech.search.model.SubmissionKind;
+import com.battletech.search.repositories.SubmissionRepository;
 import com.battletech.search.services.SlangLoader;
 import com.battletech.search.services.UnitService;
 import com.battletech.search.services.UnitService.ImportResult;
@@ -18,6 +21,7 @@ import java.net.InetSocketAddress;
 import java.net.NetworkInterface;
 import java.net.Socket;
 import java.net.SocketException;
+import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -84,6 +88,40 @@ class AdminEndpointsTest {
     assertThat(postAdmin("import", Map.of("source", "dropships")).getStatusCode())
         .isEqualTo(HttpStatus.BAD_REQUEST);
     verifyNoInteractions(unitService);
+  }
+
+  @Autowired
+  SubmissionRepository submissions;
+
+  @Test
+  void listsSubmissionsAndMarksThemRead() {
+    submissions.deleteAll();
+    Submission older = submissions.save(new Submission(SubmissionKind.WRONG_RESULTS, "heavy mechs",
+        "missing the Atlas", OffsetDateTime.parse("2026-12-01T10:00:00Z")));
+    submissions.save(new Submission(SubmissionKind.NEW_SEARCH, null, "search by BV",
+        OffsetDateTime.parse("2026-12-02T10:00:00Z")));
+    String admin = "http://127.0.0.1:" + managementPort + "/actuator/submissions";
+
+    ResponseEntity<String> open = rest.getForEntity(admin, String.class);
+    assertThat(open.getStatusCode()).isEqualTo(HttpStatus.OK);
+    // oldest first
+    assertThat(open.getBody()).containsSubsequence("missing the Atlas", "search by BV")
+        .contains("\"kind\":\"WRONG_RESULTS\"");
+
+    ResponseEntity<String> done = rest.postForEntity(admin + "/" + older.getId(), Map.of("status", "DONE"),
+        String.class);
+    assertThat(done.getStatusCode()).isEqualTo(HttpStatus.OK);
+    assertThat(rest.getForEntity(admin, String.class).getBody()).doesNotContain("missing the Atlas")
+        .contains("search by BV");
+    assertThat(rest.getForEntity(admin + "?status=done", String.class).getBody()).contains("missing the Atlas");
+
+    assertThat(rest.postForEntity(admin + "/" + older.getId(), Map.of("status", "LOST"), String.class)
+        .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    assertThat(rest.postForEntity(admin + "/not-an-id", Map.of("status", "DONE"), String.class).getStatusCode())
+        .isEqualTo(HttpStatus.BAD_REQUEST);
+    // not on the public port
+    assertThat(rest.getForEntity("http://127.0.0.1:" + port + "/actuator/submissions", String.class)
+        .getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
   }
 
   @Test
