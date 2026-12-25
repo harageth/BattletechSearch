@@ -1,0 +1,8 @@
+# Postgres in the cluster, for a cluster with no managed database. Leave this component out of the overlay
+# and point DB_URL at the managed database instead (k8s/README.md).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - statefulset.yaml
+  - service.yaml
+  - networkpolicy.yaml

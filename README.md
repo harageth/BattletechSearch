@@ -49,8 +49,11 @@ All settings have defaults matching `docker-compose.yml` and can be overridden w
 
 The MegaMek unit files come from https://github.com/MegaMek/mm-data (`data/mekfiles/meks` and `data/mekfiles/vehicles`).
 
+## Deploying
+`k8s/` holds Kubernetes manifests and the `Dockerfile` builds the image; see [k8s/README.md](k8s/README.md).
+
 ## Admin endpoints
-Admin actions are [Spring Boot Actuator](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html) endpoints on a separate port that only listens on `127.0.0.1`. Other machines can't connect to it, and the public port (8080) only serves search.
+Admin actions are [Spring Boot Actuator](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html) endpoints on a separate port that only listens on `127.0.0.1`. Other machines can't connect to it, and the public port (8080) only serves the site, plus `/livez` and `/readyz` for Kubernetes's health checks (they answer `{"status":"UP"}` and nothing more).
 
 | Endpoint | Purpose |
 | --- | --- |

@@ -1,0 +1,15 @@
+# Only the public port. The admin endpoints (8081) listen on 127.0.0.1 inside the pod and are reached with
+# kubectl port-forward (k8s/README.md).
+apiVersion: v1
+kind: Service
+metadata:
+  name: battletech-search
+  labels:
+    app.kubernetes.io/name: battletech-search
+spec:
+  selector:
+    app.kubernetes.io/name: battletech-search
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

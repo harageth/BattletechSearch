@@ -84,7 +84,9 @@ public class FeedbackController {
       model.addAttribute("problem", problem);
       return show(form, model);
     }
-    // the address the request came from; behind a proxy that's the proxy (user-submissions skill)
+    // the visitor's address: behind a proxy, Tomcat takes it from X-Forwarded-For when the proxy's address is
+    // trusted (server.forward-headers-strategy, set in k8s/base/deployment.yaml); otherwise it's the proxy's
+
     if (submissions.submit(kind.get(), query, message, request.getRemoteAddr()) == SubmissionService.Outcome.TOO_MANY) {
       response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
       model.addAttribute("problem", TOO_MANY);

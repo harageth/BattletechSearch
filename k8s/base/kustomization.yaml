@@ -1,0 +1,15 @@
+# The site itself. An overlay adds the namespace, the image tag, the host name and the database
+# (k8s/overlays/production); see k8s/README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: battletech-search
+resources:
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+images:
+  - name: battletech-search
+    newName: ghcr.io/harageth/battletech-search
+    newTag: latest

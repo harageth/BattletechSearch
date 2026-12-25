@@ -131,6 +131,16 @@ class AdminEndpointsTest {
   }
 
   @Test
+  void kubernetesProbesAreOnThePublicPort() {
+    // the kubelet can't reach the management port, which only listens on 127.0.0.1 in the pod (k8s/)
+    for (String probe : new String[] {"/livez", "/readyz"}) {
+      ResponseEntity<String> answer = rest.getForEntity("http://127.0.0.1:" + port + probe, String.class);
+      assertThat(answer.getStatusCode()).isEqualTo(HttpStatus.OK);
+      assertThat(answer.getBody()).isEqualTo("{\"status\":\"UP\"}");
+    }
+  }
+
+  @Test
   void adminEndpointsAreNotOnThePublicPort() {
     String publicUrl = "http://127.0.0.1:" + port;
     assertThat(rest.postForEntity(publicUrl + "/actuator/slang", Map.of(), String.class).getStatusCode())

@@ -1,0 +1,101 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: battletech-postgres
+  labels:
+    app.kubernetes.io/name: battletech-postgres
+spec:
+  serviceName: battletech-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: battletech-postgres
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: battletech-postgres
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        # the postgres user in the official image
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: postgres
+          # the version docker-compose.yml and the tests use
+          image: postgres:16
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            # the same secret as the app, so the user and password always match it. The database name is in
+            # DB_URL too: keep the two the same (db.env.example)
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: battletech-db
+                  key: DB_NAME
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: battletech-db
+                  key: DB_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: battletech-db
+                  key: DB_PASSWORD
+            # a folder inside the volume: a new volume's root can hold lost+found, which initdb refuses
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          # Over TCP, as the app connects: while the image first sets up the database, its temporary server
+          # only listens on the socket, and a socket check would call it ready too early
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: run
+              mountPath: /var/run/postgresql
+            # Postgres's shared memory; a container's default /dev/shm is only 64MB
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: run
+          emptyDir: {}
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 256Mi
+  volumeClaimTemplates:
+    # The cluster's default storage class. The units are a small part of it; the rest is room for
+    # re-imports.
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi

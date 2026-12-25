@@ -1,0 +1,97 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: battletech-search
+  labels:
+    app.kubernetes.io/name: battletech-search
+spec:
+  # One copy for now: the word index behind autocorrect and autocomplete is held in memory and reloaded by the
+  # admin endpoint of the pod it's sent to, so a second copy would keep the old words (k8s/README.md)
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: battletech-search
+  strategy:
+    # the new pod is up before the old one goes, so a release doesn't take the site down
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: battletech-search
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      # time for in-flight searches to finish (Spring Boot shuts down gracefully, 30s at most)
+      terminationGracePeriodSeconds: 45
+      containers:
+        - name: app
+          image: battletech-search
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            # DB_URL, DB_USER, DB_PASSWORD (k8s/overlays/production/db.env.example)
+            - secretRef:
+                name: battletech-db
+          env:
+            # Behind the ingress every request comes from the ingress controller. Tomcat takes the visitor's
+            # address from X-Forwarded-For, trusting it only from private addresses (the cluster's).
+            - name: SERVER_FORWARD_HEADERS_STRATEGY
+              value: NATIVE
+          resources:
+            requests:
+              cpu: 250m
+              memory: 768Mi
+            limits:
+              # no CPU limit: the first start runs every data migration, and a limit would only slow it.
+              # The heap is 75% of this (Dockerfile); the first start reads the 11MB unit migration whole.
+              memory: 1536Mi
+          # The first start against an empty database loads every unit (db/data), about 5 minutes; the port
+          # only opens after that. Up to 15 minutes before Kubernetes gives up and restarts it.
+          startupProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 10
+            failureThreshold: 90
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          lifecycle:
+            # let the ingress stop sending requests before the app starts shutting down (the sleep action
+            # needs a cluster at Kubernetes 1.30 or newer)
+            preStop:
+              sleep:
+                seconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            # Tomcat's work directory
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
